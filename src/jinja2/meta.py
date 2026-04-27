@@ -58,13 +58,7 @@ def find_undeclared_variables(ast: nodes.Template) -> set[str]:
 _ref_types = (nodes.Extends, nodes.FromImport, nodes.Import, nodes.Include)
 _RefType = nodes.Extends | nodes.FromImport | nodes.Import | nodes.Include
 
-#: Sentinel value yielded by :func:`find_referenced_templates` for
-#: template references that are dynamically computed and cannot be
-#: resolved at parse time.
-DYNAMIC_REFERENCE = "<dynamic>"
-
-
-def find_referenced_templates(ast: nodes.Template) -> t.Iterator[str]:
+def find_referenced_templates(ast: nodes.Template) -> t.Iterator[str | None]:
     """Finds all the referenced templates from the AST.  This will return an
     iterator over all the hardcoded template extensions, inclusions and
     imports.  If dynamic inheritance or inclusion is used,
@@ -74,14 +68,10 @@ def find_referenced_templates(ast: nodes.Template) -> t.Iterator[str]:
     >>> env = Environment()
     >>> ast = env.parse('{% extends "layout.html" %}{% include helper %}')
     >>> list(meta.find_referenced_templates(ast))
-    ['layout.html', '<dynamic>']
+    ['layout.html', None]
 
     This function is useful for dependency tracking.  For example if you want
     to rebuild parts of the website after a layout template has changed.
-
-    .. versionchanged:: 3.2
-        Dynamic references now yield :data:`DYNAMIC_REFERENCE` instead
-        of ``None``.
     """
     template_name: t.Any
 
@@ -99,10 +89,10 @@ def find_referenced_templates(ast: nodes.Template) -> t.Iterator[str]:
                             yield template_name.value
                     # something dynamic in there
                     else:
-                        yield DYNAMIC_REFERENCE
+                        yield None
             # something dynamic we don't know about here
             else:
-                yield DYNAMIC_REFERENCE
+                yield None
             continue
         # constant is a basestring, direct template name
         if isinstance(template.value, str):
@@ -118,4 +108,4 @@ def find_referenced_templates(ast: nodes.Template) -> t.Iterator[str]:
                     yield template_name
         # something else we don't care about, we could warn here
         else:
-            yield DYNAMIC_REFERENCE
+            yield None

@@ -1,0 +1,66 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: pallets/jinja
+- Local repo: /tmp/bugbash_gen-case__jinja__dynamic-reference-sentinel__api-contract__45fc038a_claude-opus-4.6_6pi8z5t2/repo  (read & edit files here)
+- Docker container: bugbash-375f31df  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Template dependency tracking broken after upgrading to latest Jinja2
+
+**What happened:**
+
+After upgrading Jinja2 to the latest version, our static site build pipeline started behaving incorrectly. We have a build system that parses all our templates to figure out which ones depend on each other, so we can do incremental rebuilds when a layout file changes. This has been working perfectly for years.
+
+After the upgrade, the dependency tracker seems to think that *every* template reference is a real file — including the ones that are computed dynamically at runtime (like when we use a variable for the template name instead of a hardcoded string). Previously, the dependency analysis correctly identified those as "unknown/dynamic" and our code skipped over them. Now it's trying to look up files that don't exist, or worse, treating some kind of placeholder value as an actual template filename.
+
+The result is that our incremental build either tries to rebuild everything (because it sees a dependency it doesn't recognize), or it crashes with file-not-found errors when it tries to resolve what it thinks is a template path but is actually... not? It's hard to tell exactly what's going on because nothing actually throws an error from Jinja's side — it just returns different data than it used to.
+
+**What I've tried:**
+
+- Pinning back to the previous release fixes the issue, so it's definitely something that changed recently
+- I checked if maybe it's a Python version thing (we're on 3.11) but it happens on 3.10 too
+- I thought maybe it was some encoding weirdness since we have some templates with Unicode filenames, but even the simplest case with plain ASCII template names that use variables shows the problem
+- Cleared all caches, reinstalled from scratch, same result
+
+**Our setup:**
+
+- Ubuntu 22.04 in Docker
+- Python 3.11.4
+- Using Jinja2 for HTML template rendering in a Flask-based documentation site
+- We iterate over the results of the template analysis and filter out entries that indicate a dynamic/unresolvable reference — that filtering no longer seems to work
+
+**Impact:**
+
+Our CI/CD pipeline is broken. Every push triggers a full rebuild instead of an incremental one because the dependency graph is now wrong. Build times went from ~30 seconds to ~15 minutes. We had to pin the old version as a workaround but would like to upgrade for the other fixes.
+
+I suspect something changed in how the template introspection reports dynamic references? Maybe a refactor accidentally changed a return type or format? Could also be some upstream dependency change, not sure.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-375f31df bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_gen-case__jinja__dynamic-reference-sentinel__api-contract__45fc038a_claude-opus-4.6_6pi8z5t2/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-375f31df bash -c "cd /repo && python3 -m pytest tests/test_api.py::TestMeta::test_find_included_templates tests/test_api.py::TestMeta::test_find_refererenced_templates -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__jinja__dynamic-reference-sentinel__api-contract__45fc038a_claude-opus-4.6_6pi8z5t2/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__jinja__dynamic-reference-sentinel__api-contract__45fc038a_claude-opus-4.6_6pi8z5t2/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-375f31df bash -c "cd /repo && python3 -m pytest tests/test_api.py::TestMeta::test_find_included_templates tests/test_api.py::TestMeta::test_find_refererenced_templates -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__jinja__dynamic-reference-sentinel__api-contract__45fc038a_claude-opus-4.6_6pi8z5t2/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.

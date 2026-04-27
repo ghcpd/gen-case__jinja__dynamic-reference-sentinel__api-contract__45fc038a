@@ -61,10 +61,10 @@ _RefType = nodes.Extends | nodes.FromImport | nodes.Import | nodes.Include
 #: Sentinel value yielded by :func:`find_referenced_templates` for
 #: template references that are dynamically computed and cannot be
 #: resolved at parse time.
-DYNAMIC_REFERENCE = "<dynamic>"
+DYNAMIC_REFERENCE = None
 
 
-def find_referenced_templates(ast: nodes.Template) -> t.Iterator[str]:
+def find_referenced_templates(ast: nodes.Template) -> t.Iterator[str | None]:
     """Finds all the referenced templates from the AST.  This will return an
     iterator over all the hardcoded template extensions, inclusions and
     imports.  If dynamic inheritance or inclusion is used,
